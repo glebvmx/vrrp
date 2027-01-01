@@ -13,7 +13,7 @@ Two interfaces may use the same virtual router ID. Each interface and address fa
 
 ## First acceptance case
 
-Send a valid advertisement to two distinct interface contexts with the same VRID. Lower the Hop Limit to 254 for the second copy. Expect no event for that copy. Include a zero-priority advertisement as a separate withdrawal case.
+Admit a valid IPv6 advertisement on each of two interfaces with the same VRID. Verify that updating one leaves the other unchanged. Replay the second advertisement with Hop Limit 254. Expect no event for that replay. Include a zero-priority advertisement as a separate withdrawal case.
 
 ## Qedran
 
