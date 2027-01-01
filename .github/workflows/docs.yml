@@ -1,0 +1,41 @@
+name: Documentation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check the reviewed revision, documentation and local links
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          for doc in README.md ROADMAP.md DESIGN.md PROOFS.md HANDOFF.md docs/RFC.md LICENSE; do
+            test -s "$doc" && test ! -L "$doc" || exit 1
+          done
+          for mode in light dark; do
+            logo="assets/qedran-$mode.svg"
+            test -s "$logo"
+            grep -Fq "$logo" README.md
+          done
+          grep -Fq 'Designed for AI. Verified by mathematics.' README.md
+          grep -Fq 'Quod Erat Demonstrandum.' README.md
+          grep -Fq 'Planning stage' README.md
+          grep -Eq 'https://www.rfc-editor.org/rfc/rfc[0-9]+\.html' docs/RFC.md
+          for file in *.md docs/*.md; do
+            while IFS= read -r link; do
+              case "$link" in https://*|'#'*) continue ;; esac
+              test -f "$(dirname "$file")/${link%%#*}" || { echo "Broken link in $file: $link"; exit 1; }
+            done < <(grep -oE '\]\([^)]+\)' "$file" | cut -c3- | sed 's/)$//')
+          done
